@@ -69,13 +69,55 @@ try {
   await capture(`ended-${role}`);return await state();
  }
  const finished=await play('detective');
- await page.locator('[data-action="replay"]').click();await page.locator('#replay-seat').selectOption('0');
- await page.locator('#replay-step').fill('0');await page.locator('#replay-step').dispatchEvent('input');
+ await page.locator('[data-action="replay"]').click();
+ const timeline = page.getByRole('slider', { name: 'Replay position' });
+ const perspective = page.getByLabel(/^perspective$/i);
+ const chronicle = page.getByRole('region', { name: 'Match chronicle' });
+ const lastEvent = Number(await timeline.getAttribute('max'));
+ assert.equal(await chronicle.count(), 1, 'the final replay frame has the full match chronicle');
+
+ await timeline.press('Home');
+ await page.keyboard.press('ArrowRight');
+ await page.keyboard.press('ArrowRight');
+ assert.equal(await timeline.inputValue(), '2', 'the timeline keeps focus between keyboard steps');
+ assert.equal(await timeline.evaluate(el => document.activeElement === el), true);
+ assert.equal(await timeline.getAttribute('aria-valuetext'), `Day 1, Discussion. Event 2 of ${lastEvent}.`);
+ assert.equal(await chronicle.count(), 0, 'early frames do not reveal the final result');
+
+ await timeline.press('Home');
+ await timeline.scrollIntoViewIfNeeded();
+ const track = await timeline.boundingBox();
+ const trackY = track.y + track.height / 2;
+ await page.mouse.move(track.x + 8, trackY);
+ await page.mouse.down();
+ await page.mouse.move(track.x + track.width * 0.35, trackY, { steps: 4 });
+ const dragMiddle = Number(await timeline.inputValue());
+ await page.mouse.move(track.x + track.width * 0.75, trackY, { steps: 4 });
+ const dragEnd = Number(await timeline.inputValue());
+ await page.mouse.up();
+ assert.ok(dragMiddle > 0 && dragEnd > dragMiddle && dragEnd < lastEvent, 'the range keeps tracking a continuous drag');
+ assert.ok((await timeline.getAttribute('aria-valuetext')).endsWith(`Event ${dragEnd} of ${lastEvent}.`));
+
+ await page.getByRole('button', { name: 'Previous event' }).press('Enter');
+ await page.keyboard.press('Enter');
+ assert.equal(await timeline.inputValue(), String(dragEnd - 2), 'the event buttons remain active between steps');
+
+ await timeline.press('Home');
+ await perspective.focus();
+ await perspective.selectOption('0');
+ assert.equal(await perspective.evaluate(el => document.activeElement === el), true);
  assert.equal(await page.locator('.replay-identities b').filter({hasText:'Unknown'}).count(),7);
  assert.equal(await page.locator('.seat[aria-label*="hidden role"]').count(),7,'the table follows replay perspective');
  await page.setViewportSize({width:390,height:844});await capture('mobile-replay');assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.setViewportSize({width:1440,height:960});
  await capture('replay-start');
- await page.locator('#replay-step').fill(await page.locator('#replay-step').getAttribute('max'));await page.locator('#replay-step').dispatchEvent('input');await capture('replay-end');
+ await timeline.press('End');
+ assert.equal(await chronicle.count(), 1);
+ await capture('replay-end');
+ await page.getByRole('button', { name: 'Back', exact: true }).click();
+ const replayButton = page.locator('[data-action="replay"]');
+ assert.equal(await replayButton.evaluate(el => document.activeElement === el), true);
+ await replayButton.press('Enter');
+ assert.equal(await perspective.inputValue(), '-1', 'reopening replay starts on the public table');
  const downloadPromise=page.waitForEvent('download');await page.locator('[data-action="export"]').click();const download=await downloadPromise;
  await download.saveAs('output/qa-v2/export.json');const exported=JSON.parse(await fs.readFile('output/qa-v2/export.json','utf8'));
  assert.equal(exported.winner,finished.winner);assert.ok(exported.history.length>10);assert.ok(!JSON.stringify(exported).includes('PRIVATE_HUMAN_NOTE'));

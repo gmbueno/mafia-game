@@ -33,8 +33,6 @@ function chime() {
 function render() {
   if (loading) { $('#app').innerHTML = '<div class="loading-table" role="status">Opening the table…</div>'; return; }
   replaySnapshot = tab === 'replay' && game?.winner ? replayAt(game, replayIndex) : null;
-  const display = replaySnapshot || game, ps = players(), phase = display?.phase;
-  const living = ps.filter(p => p.alive).length;
   document.documentElement.dataset.time = isNight() ? 'night' : 'day';
   $('#app').innerHTML = `
     <header class="header"><a class="wordmark" href="./" aria-label="Mafia home"><span class="brand-symbol">${emblem}</span>mafia<span class="brand-dot">.</span></a>
@@ -43,18 +41,7 @@ function render() {
     </header>
     <main>
       <section class="table-section">
-        <div class="section-heading"><div><div class="eyebrow">${replaySnapshot ? 'GAME REPLAY' : game ? practice ? 'PRACTICE TABLE' : 'PRIVATE TABLE' : 'A GAME OF HIDDEN IDENTITIES'}</div><h1>${replaySnapshot ? `Day ${display.day}. ${phaseLabel[phase]}.` : game ? game.winner ? 'The cards are on the table.' : isNight() ? 'The city sleeps.' : 'Read the room.' : 'Take a seat.'}</h1></div>
-        <div class="table-meta"><span class="status-dot"></span>${living} at the table${game ? `<span class="meta-divider"></span><button class="quiet-icon" data-action="auto" title="${auto ? 'Pause' : 'Resume'} automatic turns" aria-label="${auto ? 'Pause' : 'Resume'} automatic turns">${icon(auto ? 'pause' : 'play')}</button>` : ''}</div></div>
-        ${storageIssue ? `<div class="practice-banner" role="alert">${escape(storageIssue)}</div>` : ''}${practice && game ? '<div class="practice-banner">Practice mode <span>Offline opponents · No API calls</span></div>' : ''}
-        <div class="table-scene ${game ? '' : 'lobby-scene'}" aria-label="Eight-player Mafia table">
-          <div class="table-shadow"></div><div class="table-rim"><div class="table-felt"><div class="felt-line"></div><div class="table-center">
-          <span class="table-star">${emblem}</span><div class="table-inscription">MAFIA</div><div class="table-subline">TRUST YOUR INSTINCTS</div>
-          ${game ? `<div class="phase-chip">${icon(isNight() ? 'moon' : 'sun')} ${isNight() ? 'NIGHT' : 'DAY'} ${String(display.day).padStart(2, '0')}</div><div class="table-phase">${phaseLabel[phase]}</div>${busy ? '<div class="thinking-dots"><i></i><i></i><i></i></div>' : ''}` : '<div class="table-ready"><span></span> ALL SEATS READY</div>'}
-          </div><div class="felt-corner left">EST.<br>1986</div><div class="felt-corner right">8<br>PLAYERS</div></div></div>
-          ${ps.map(p => renderSeat(p)).join('')}
-        </div>
-        <div class="below-table">${game ? renderAction() : `<div class="table-caption"><span>${icon('people')} You + 7 AI players</span><span>${icon('lock')} Secret roles</span><span>${icon('sun')} Day & night</span></div>`}</div>
-        <div class="bottom-bar"><div class="team-legend"><span><i class="town-dot"></i>${game ? ps.filter(p => p.alive && p.role !== 'mafia').length : 6} Town</span><span><i class="mafia-dot"></i>${game ? ps.filter(p => p.alive && p.role === 'mafia').length : 2} Mafia</span></div><div class="bottom-right"><span>${game ? `DAY ${String(display.day).padStart(2, '0')}` : 'CLASSIC · 8 PLAYERS'}</span><button class="quiet-icon" aria-label="${sound ? 'Mute' : 'Enable'} sounds" data-action="sound">${icon(sound ? 'volume' : 'mute')}</button>${game ? '<button class="text-button small" data-action="new">Leave table</button>' : ''}</div></div>
+        ${renderTable(replaySnapshot || game)}
       </section>
       <aside class="side-panel">${game ? renderGamePanel() : renderLobby()}</aside>
     </main>
@@ -62,6 +49,23 @@ function render() {
     ${modal !== null ? renderModal() : ''}`;
   bind();
   const messages = $('.messages'); if (messages) messages.scrollTop = messages.scrollHeight;
+}
+function renderTable(display) {
+  const ps = players(), phase = display?.phase;
+  const living = ps.filter(p => p.alive).length;
+  return `
+    <div class="section-heading"><div><div class="eyebrow">${replaySnapshot ? 'GAME REPLAY' : game ? practice ? 'PRACTICE TABLE' : 'PRIVATE TABLE' : 'A GAME OF HIDDEN IDENTITIES'}</div><h1>${replaySnapshot ? `Day ${display.day}. ${phaseLabel[phase]}.` : game ? game.winner ? 'The cards are on the table.' : isNight() ? 'The city sleeps.' : 'Read the room.' : 'Take a seat.'}</h1></div>
+    <div class="table-meta"><span class="status-dot"></span>${living} at the table${game ? `<span class="meta-divider"></span><button class="quiet-icon" data-action="auto" title="${auto ? 'Pause' : 'Resume'} automatic turns" aria-label="${auto ? 'Pause' : 'Resume'} automatic turns">${icon(auto ? 'pause' : 'play')}</button>` : ''}</div></div>
+    ${storageIssue ? `<div class="practice-banner" role="alert">${escape(storageIssue)}</div>` : ''}${practice && game ? '<div class="practice-banner">Practice mode <span>Offline opponents · No API calls</span></div>' : ''}
+    <div class="table-scene ${game ? '' : 'lobby-scene'}" aria-label="Eight-player Mafia table">
+      <div class="table-shadow"></div><div class="table-rim"><div class="table-felt"><div class="felt-line"></div><div class="table-center">
+      <span class="table-star">${emblem}</span><div class="table-inscription">MAFIA</div><div class="table-subline">TRUST YOUR INSTINCTS</div>
+      ${game ? `<div class="phase-chip">${icon(isNight() ? 'moon' : 'sun')} ${isNight() ? 'NIGHT' : 'DAY'} ${String(display.day).padStart(2, '0')}</div><div class="table-phase">${phaseLabel[phase]}</div>${busy ? '<div class="thinking-dots"><i></i><i></i><i></i></div>' : ''}` : '<div class="table-ready"><span></span> ALL SEATS READY</div>'}
+      </div><div class="felt-corner left">EST.<br>1986</div><div class="felt-corner right">8<br>PLAYERS</div></div></div>
+      ${ps.map(p => renderSeat(p)).join('')}
+    </div>
+    <div class="below-table">${game ? renderAction() : `<div class="table-caption"><span>${icon('people')} You + 7 AI players</span><span>${icon('lock')} Secret roles</span><span>${icon('sun')} Day & night</span></div>`}</div>
+    <div class="bottom-bar"><div class="team-legend"><span><i class="town-dot"></i>${game ? ps.filter(p => p.alive && p.role !== 'mafia').length : 6} Town</span><span><i class="mafia-dot"></i>${game ? ps.filter(p => p.alive && p.role === 'mafia').length : 2} Mafia</span></div><div class="bottom-right"><span>${game ? `DAY ${String(display.day).padStart(2, '0')}` : 'CLASSIC · 8 PLAYERS'}</span><button class="quiet-icon" aria-label="${sound ? 'Mute' : 'Enable'} sounds" data-action="sound">${icon(sound ? 'volume' : 'mute')}</button>${game ? '<button class="text-button small" data-action="new">Leave table</button>' : ''}</div></div>`;
 }
 function renderSeat(p) {
   const active = current() === p.id, eligible = targets().includes(p.id), dead = !p.alive;
@@ -108,11 +112,14 @@ function renderAction() {
   if (p === 'ended') return `<div class="action-card end-card"><span class="turn-symbol">${icon(game.winner === 'Mafia' ? 'mask' : 'town')}</span><div><strong>${game.winner === 'Draw' ? 'A draw.' : `${game.winner} wins.`}</strong><p>${game.winner === 'Draw' ? 'The town could not reach a verdict in 15 days.' : (game.winner === ROLES[me().role].team ? 'You were on the winning side.' : 'The other side had the last word.')} All roles are revealed.</p></div><button class="secondary-button" data-action="replay">Replay</button><button class="primary-button" data-action="new">Play again ${icon('refresh')}</button></div>`;
   return '';
 }
+function chronicleCopyLabel() {
+  return `${icon(copiedChronicle ? 'check' : 'copy')}<span>${copiedChronicle ? 'Copied' : 'Copy chronicle'}</span>`;
+}
 function renderChronicleCard(compact = false) {
   const points = buildChronicle(game);
   if (!points.length) return '';
   return `<section class="chronicle-card ${compact ? 'chronicle-compact' : ''}" aria-label="Match chronicle">
-    <div class="chronicle-header"><span class="eyebrow">MATCH CHRONICLE</span><button type="button" class="text-button chronicle-copy" data-action="copy-chronicle">${icon(copiedChronicle ? 'check' : 'copy')}<span>${copiedChronicle ? 'Copied' : 'Copy chronicle'}</span></button></div>
+    <div class="chronicle-header"><span class="eyebrow">MATCH CHRONICLE</span><button type="button" class="text-button chronicle-copy" data-action="copy-chronicle">${chronicleCopyLabel()}</button></div>
     <ul class="chronicle-list">${points.map(pt => `<li>${escape(pt.text)}</li>`).join('')}</ul>
   </section>`;
 }
@@ -159,19 +166,51 @@ function renderGamePanel() {
     ${tab === 'discussion' ? `<div class="messages" aria-live="polite" aria-label="${privateView ? 'Mafia council' : 'Public discussion'}">${privateView ? game.council.filter(e => e.audience.includes(0)).map(e => renderMessage({ ...e, type: 'speech', phase: 'council' })).join('') : game.log.map(renderMessage).join('')}${busy && current() !== null && (!isPrivateTurn() || privateView) ? `<div class="typing"><span class="status-dot"></span>${escape(game.players[current()].name)} is thinking<span class="ellipsis">…</span></div>` : ''}</div>
     ${game.winner ? renderChronicleCard(true) : `<form id="speech-form" class="compose ${writing && !busy ? 'your-turn' : ''}"><div class="compose-label">${writing ? `${icon('send')} ${privateView ? 'MAFIA ONLY' : game.phase === 'nomination' ? 'YOUR NOMINATION' : 'YOUR TURN'}` : me().alive ? `${icon('lock')} ${isNight() ? 'THE CITY IS ASLEEP' : 'WAITING FOR YOUR TURN'}` : `${icon('eye')} SPECTATING`}</div><textarea id="speech" aria-label="Your message to the table" maxlength="5000" placeholder="${writing ? game.phase === 'nomination' ? 'Why this player?' : 'What’s your read?' : 'Listen. Watch. Remember.'}" ${!writing || busy ? 'disabled' : ''}>${escape(draft)}</textarea><div class="compose-bottom"><span>${writing ? `<span id="word-count">${wordCount(draft)} / ${LIMITS.speech} words</span>` : privateView ? 'Only living Mafia see these messages.' : 'Only the table’s conversation is shared.'}</span><button type="submit" class="send-button" aria-label="Send message" ${!writing || busy ? 'disabled' : ''}>${icon('arrow')}</button></div></form>`}` : `<div class="notebook"><div class="private-label">${icon('lock')} ONLY YOU CAN SEE THIS</div>${me().role === 'mafia' ? `<div class="intel-card"><span class="eyebrow">YOUR PARTNER</span><strong>${escape(game.players.find(p => p.id !== 0 && p.role === 'mafia').name)}</strong></div>` : ''}${me().role === 'mafia' ? game.council.filter(e => e.audience.includes(0)).map(e => `<div class="intel-card"><span class="eyebrow">NIGHT ${e.day} · MAFIA COUNCIL</span><p><strong>${escape(game.players[e.id].name)}:</strong> ${escape(e.text)}</p></div>`).join('') : ''}${me().intel.map(e => `<div class="intel-card"><span class="eyebrow">NIGHT ${e.day}</span><p>${escape(e.text)}</p></div>`).join('')}<label for="notes">Your notes</label><textarea id="notes" placeholder="Names, tells, loose ends…" maxlength="5000">${escape(game.notes)}</textarea><p class="notebook-hint">Click a player to flag a suspicion.</p></div>`}`;
 }
+function replayPhaseLabel() {
+  return `Day ${replaySnapshot.day}, ${phaseLabel[replaySnapshot.phase]}`;
+}
+function replayPositionMarkup() {
+  return `${replayPhaseLabel()}<small>${replayIndex} / ${game.history.length} events</small>`;
+}
+function replayValueText() {
+  return `${replayPhaseLabel()}. Event ${replayIndex} of ${game.history.length}.`;
+}
 function renderReplay() {
-  const snapshot = replayAt(game, replayIndex), entry = game.history[replayIndex - 1];
-  const view = replaySeat < 0 ? null : playerView(snapshot, replaySeat, 'replay');
-  const revealed = snapshot.players.map(p => ({ ...p, known: !p.alive || view?.self.id === p.id || view?.allies.some(a => a.id === p.id) }));
   return `<div class="replay-panel"><div class="replay-heading"><span class="eyebrow">AFTER THE GAME</span><button class="text-button" data-action="replay-back">Back</button></div><h2>Every move.<br>One perspective.</h2>
     <label class="field-label" for="replay-seat">PERSPECTIVE</label><select id="replay-seat"><option value="-1" ${replaySeat === -1 ? 'selected' : ''}>Public table</option>${game.players.map(p => `<option value="${p.id}" ${replaySeat === p.id ? 'selected' : ''}>${escape(p.name)}</option>`).join('')}</select>
-    <div class="replay-control"><button data-action="replay-prev" aria-label="Previous event" ${replayIndex === 0 ? 'disabled' : ''}>←</button><span>Day ${snapshot.day} · ${phaseLabel[snapshot.phase]}<small>${replayIndex} / ${game.history.length} events</small></span><button data-action="replay-next" aria-label="Next event" ${replayIndex === game.history.length ? 'disabled' : ''}>→</button></div>
-    <input id="replay-step" type="range" min="0" max="${game.history.length}" value="${replayIndex}" aria-label="Replay position"/>
-    <div class="replay-identities">${revealed.map(p => `<span class="${!p.alive ? 'out' : ''}">${escape(p.name)}<b>${p.known ? ROLES[p.role].name : 'Unknown'}</b></span>`).join('')}</div>
+    <div class="replay-control"><button data-action="replay-prev" aria-label="Previous event" ${replayIndex === 0 ? 'disabled' : ''}>←</button><span id="replay-position" role="status" aria-atomic="true">${replayPositionMarkup()}</span><button data-action="replay-next" aria-label="Next event" ${replayIndex === game.history.length ? 'disabled' : ''}>→</button></div>
+    <input id="replay-step" type="range" min="0" max="${game.history.length}" value="${replayIndex}" aria-label="Replay position" aria-valuetext="${replayValueText()}"/>
+    <div class="replay-details">${renderReplayDetails()}</div></div>`;
+}
+function renderReplayDetails() {
+  const snapshot = replaySnapshot, view = replaySeat < 0 ? null : playerView(snapshot, replaySeat, 'replay');
+  const revealed = snapshot.players.map(p => ({ ...p, known: !p.alive || view?.self.id === p.id || view?.allies.some(a => a.id === p.id) }));
+  return `<div class="replay-identities">${revealed.map(p => `<span class="${!p.alive ? 'out' : ''}">${escape(p.name)}<b>${p.known ? ROLES[p.role].name : 'Unknown'}</b></span>`).join('')}</div>
     ${renderSuspicionEvolution(snapshot, revealed)}
-    ${renderChronicleCard()}
+    ${replayIndex === game.history.length ? renderChronicleCard() : ''}
     <div class="replay-events">${view ? `<div class="intel-card"><span class="eyebrow">${escape(view.self.name)}’S NOTEBOOK</span><p>${escape(view.self.memory || 'No notes yet.')}</p></div>${view.self.intel.map(i => `<div class="intel-card"><span class="eyebrow">NIGHT ${i.day} · PRIVATE RESULT</span><p>${escape(i.text)}</p></div>`).join('')}${view.privateMessages.map(m => `<div class="intel-card"><span class="eyebrow">NIGHT ${m.day} · MAFIA COUNCIL</span><p><strong>${escape(snapshot.players[m.id].name)}:</strong> ${escape(m.text)}</p></div>`).join('')}` : ''}${snapshot.log.slice(-8).map(renderMessage).join('')}</div>
-    <button class="secondary-button export-button" data-action="export">Export full game ${icon('arrow')}</button><p class="replay-note">Export includes all private roles, notebooks and visible AI replies. Personal notes and API keys are excluded.</p></div>`;
+    <button class="secondary-button export-button" data-action="export">Export full game ${icon('arrow')}</button><p class="replay-note">Export includes all private roles, notebooks and visible AI replies. Personal notes and API keys are excluded.</p>`;
+}
+function updateReplay() {
+  replaySnapshot = replayAt(game, replayIndex);
+  document.documentElement.dataset.time = isNight() ? 'night' : 'day';
+
+  // Keep the controls mounted so dragging and keyboard navigation can continue on the same element.
+  const table = $('.table-section'), details = $('.replay-details'), timeline = $('#replay-step');
+  table.innerHTML = renderTable(replaySnapshot);
+  bindActionButtons(table);
+  bindSeats(table);
+  details.innerHTML = renderReplayDetails();
+  bindActionButtons(details);
+  $('#replay-position').innerHTML = replayPositionMarkup();
+  timeline.value = replayIndex;
+  timeline.setAttribute('aria-valuetext', replayValueText());
+
+  const previous = $('[data-action="replay-prev"]'), next = $('[data-action="replay-next"]');
+  const focused = document.activeElement;
+  previous.disabled = replayIndex === 0;
+  next.disabled = replayIndex === game.history.length;
+  if ((focused === previous || focused === next) && focused.disabled) timeline.focus({ preventScroll: true });
 }
 function renderMessage(e) {
   if (e.type === 'event') return `<div class="system-message"><span></span><p>${escape(e.text)}</p><span></span></div>`;
@@ -191,16 +230,22 @@ function renderModal() {
   }
   return `<div class="modal-backdrop"><section class="modal ${typeof modal === 'number' ? 'profile-modal' : ''}" role="dialog" aria-modal="true" aria-label="${typeof modal === 'number' ? 'Player details' : modal === 'settings' ? 'Connection settings' : modal === 'rules' ? 'How to play' : 'Leave game'}"><button class="icon-button modal-close" data-action="close" aria-label="Close dialog">${icon('x')}</button>${body}</section></div>`;
 }
-function bind() {
-  document.querySelectorAll('[data-action]').forEach(el => el.addEventListener('click', () => action(el.dataset.action, el)));
-  document.querySelectorAll('[data-role]').forEach(el => el.addEventListener('click', () => { playerName = $('#player-name').value; chosen = el.dataset.role; render(); }));
-  document.querySelectorAll('[data-tab]').forEach(el => el.addEventListener('click', () => { draft = $('#speech')?.value || draft; tab = el.dataset.tab; render(); }));
-  document.querySelectorAll('[data-seat]').forEach(el => el.addEventListener('click', () => {
+function bindActionButtons(root) {
+  root.querySelectorAll('[data-action]').forEach(el => el.addEventListener('click', () => action(el.dataset.action, el)));
+}
+function bindSeats(root) {
+  root.querySelectorAll('[data-seat]').forEach(el => el.addEventListener('click', () => {
     if (!game) return;
     const id = +el.dataset.seat;
     if (canSelect() && targets().includes(id)) { selected = id; render(); }
     else if (!busy) { draft = $('#speech')?.value || draft; modal = id; render(); focusModal(); }
   }));
+}
+function bind() {
+  bindActionButtons(document);
+  bindSeats(document);
+  document.querySelectorAll('[data-role]').forEach(el => el.addEventListener('click', () => { playerName = $('#player-name').value; chosen = el.dataset.role; render(); }));
+  document.querySelectorAll('[data-tab]').forEach(el => el.addEventListener('click', () => { draft = $('#speech')?.value || draft; tab = el.dataset.tab; render(); }));
   $('#setup-form')?.addEventListener('submit', e => { e.preventDefault(); playerName = $('#player-name').value; launch(false); });
   $('#speech')?.addEventListener('input', e => { draft = e.target.value; const count = wordCount(draft); e.target.setCustomValidity(count > LIMITS.speech ? `Keep your message to ${LIMITS.speech} words.` : ''); if ($('#word-count')) $('#word-count').textContent = `${count} / ${LIMITS.speech} words`; const confirm = document.querySelector('[data-action="vote"]'); if (confirm && game.phase === 'nomination' && selected !== -1) confirm.disabled = !draft.trim() || count > LIMITS.speech; });
   $('#speech-form')?.addEventListener('submit', e => { e.preventDefault(); if (wordCount(draft) > LIMITS.speech) return; if (game.phase === 'nomination') { if (selected !== null && draft.trim()) step(); return; } if (!busy && canSpeak() && draft.trim()) { sendSpeech(draft); draft = ''; selected = null; save(); render(); schedule(); } });
@@ -208,8 +253,8 @@ function bind() {
   $('#notes')?.addEventListener('input', e => { game.notes = e.target.value; save(); });
   $('#toggle-key')?.addEventListener('click', () => { const inp = $('#api-key'), btn = $('#toggle-key'); if (!inp || !btn) return; const show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; btn.textContent = show ? 'Hide' : 'Show'; btn.setAttribute('aria-label', show ? 'Hide API key' : 'Show API key'); btn.setAttribute('aria-pressed', String(show)); });
   $('#key-form')?.addEventListener('submit', e => { e.preventDefault(); spendingLimit = Number($('#budget').value); if (game) { game.budget = { maxUsd: spendingLimit, maxCalls: 200 }; save(); } apiKey = $('#api-key').value.trim(); try { if (apiKey) sessionStorage.setItem('mafia-key', apiKey); else sessionStorage.removeItem('mafia-key'); } catch {} modal = null; render(); });
-  $('#replay-step')?.addEventListener('input', e => { replayIndex = +e.target.value; render(); });
-  $('#replay-seat')?.addEventListener('change', e => { replaySeat = +e.target.value; render(); });
+  $('#replay-step')?.addEventListener('input', e => { replayIndex = +e.target.value; updateReplay(); });
+  $('#replay-seat')?.addEventListener('change', e => { replaySeat = +e.target.value; updateReplay(); });
   $('.modal-backdrop')?.addEventListener('click', e => { if (e.target === e.currentTarget) { modal = null; render(); schedule(); } });
 }
 function focusModal() { requestAnimationFrame(() => $('.modal-close')?.focus()); }
@@ -219,12 +264,23 @@ function launch(demo) {
   game = createGame(playerName, chosen); game.practice = practice = demo; game.budget = { maxUsd: spendingLimit, maxCalls: 200 };
   tab = 'discussion'; selected = null; error = ''; draft = ''; marked = []; save(); render();
 }
+function openReplay() {
+  tab = 'replay';
+  replayIndex = game.history.length;
+  replaySeat = -1;
+  render();
+  $('#replay-seat').focus();
+}
 async function action(a, el) {
   if (a === 'archives') { archives = (await listGames()).reverse(); modal = 'archives'; render(); return; }
-  if (a === 'open-archive') { game = archives[+el.dataset.index]; practice = game.practice; modal = null; tab = 'replay'; replayIndex = game.history.length; render(); return; }
-  if (a === 'replay' && game?.winner) { tab = 'replay'; replayIndex = game.history.length; render(); return; }
-  if (a === 'replay-back') { tab = 'discussion'; render(); return; }
-  if (a === 'replay-prev' || a === 'replay-next') { replayIndex = Math.max(0, Math.min(game.history.length, replayIndex + (a === 'replay-prev' ? -1 : 1))); render(); return; }
+  if (a === 'open-archive') { game = archives[+el.dataset.index]; practice = game.practice; modal = null; openReplay(); return; }
+  if (a === 'replay' && game?.winner) { openReplay(); return; }
+  if (a === 'replay-back') { tab = 'discussion'; render(); $('.end-card [data-action="replay"]').focus(); return; }
+  if (a === 'replay-prev' || a === 'replay-next') {
+    replayIndex += a === 'replay-prev' ? -1 : 1;
+    updateReplay();
+    return;
+  }
   if (a === 'export' && game?.winner) { const url = URL.createObjectURL(new Blob([JSON.stringify(exportGame(game), null, 2)], { type: 'application/json' })); const link = document.createElement('a'); link.href = url; link.download = `mafia-${game.id}.json`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); return; }
   if (a === 'copy-chronicle' && game?.winner) {
     const text = formatChronicle(game);
@@ -232,7 +288,15 @@ async function action(a, el) {
       const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
       document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch {} ta.remove();
     }
-    copiedChronicle = true; clearTimeout(copyTimer); copyTimer = setTimeout(() => { copiedChronicle = false; render(); }, 2000); render(); return;
+    const refreshCopyLabel = () => {
+      const button = $('[data-action="copy-chronicle"]');
+      if (button) button.innerHTML = chronicleCopyLabel();
+    };
+    copiedChronicle = true;
+    refreshCopyLabel();
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(() => { copiedChronicle = false; refreshCopyLabel(); }, 2000);
+    return;
   }
   if (a === 'settings' || a === 'rules' || a === 'new') { draft = $('#speech')?.value || draft; modal = a; clearTimeout(timer); render(); focusModal(); return; }
   if (a === 'close') { modal = null; render(); schedule(); return; }

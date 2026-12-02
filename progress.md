@@ -39,3 +39,9 @@ Future improvements (optional): authenticated server for owner-funded/shared-key
 - Headless full browser tests passed detective and Mafia practice games, council privacy, nominations, defense, archives, replay/export, save/resume, mocked failure/retry, mobile overflow. All provider transport intercepted. Refining historical table rendering in replay and final deployment verification next.
 - Final browser pass after historical-table and lifecycle fixes: PASS, two mocked live requests, zero page errors. Verified desktop and mobile replay screenshots; private council remains readable from the Mafia notebook after night discussion.
 - Production build and credential scan of source, docs, tests and build passed. No API key in tracked files or artifacts. CI now runs the isolated mocked browser flow before Pages deployment.
+
+2026-12-02 — Replay navigation:
+
+- Keep the timeline, event buttons and perspective selector mounted while redrawing the table and event details. The timeline announces the day, phase and event number to assistive technology.
+- Start each replay on the public table. Show the full-match chronicle only on the final frame and return keyboard focus to Replay when leaving the viewer.
+- The browser regression reproduced the lost keyboard focus before the fix. It now checks repeated keyboard steps, continuous mouse dragging, perspective changes, hidden roles and the absence of future chronicle entries.
